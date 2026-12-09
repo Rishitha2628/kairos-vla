@@ -8,5 +8,5 @@ nice -n 19 ionice -c 3 .venv/bin/python src/thermal_guard.py -- .venv/bin/python
   --refine-steps 0 --servo-steps 15 --servo-max-dist 15 --stop-at 2 --probe-best --tag video_probe
 nice -n 19 ionice -c 3 .venv/bin/python src/thermal_guard.py -- .venv/bin/python src/stage3_eval.py $E \
   --refine-steps 0 --tag video_control
-.venv/bin/python src/make_side_by_side.py --seed $S --height $RES
+.venv/bin/python src/make_side_by_side.py --seed $S
 echo "== done $(date)"
