@@ -1,126 +1,115 @@
-# kairos: V-JEPA 2 world models for SmolVLA on RoboTwin 2.0
+# kairos-vla
 
-Can a world model built on [V-JEPA 2](https://github.com/facebookresearch/vjepa2) make a VLA
-([SmolVLA](https://huggingface.co/lerobot/smolvla_base)) better, and above all make it work where its demos
-never went? Bimanual aloha-agilex in [RoboTwin 2.0](https://github.com/RoboTwin-Platform/RoboTwin), task
-`lift_pot` (plus `beat_block_hammer` for the first part), all on one laptop (RTX 3060 6 GB, 15 GB RAM).
+**Can a world model make a small VLA better, instead of switching to a bigger one?**
 
-## Results
+Large VLAs such as π0.5 (~3B parameters, trained on far more robot data) generalise better than small ones,
+but they need far more GPU memory to fine-tune and run. [SmolVLA](https://huggingface.co/lerobot/smolvla_base) (~450M) fits on a laptop
+but is weaker, especially away from its training demos. This project keeps SmolVLA frozen and adds
+[V-JEPA 2](https://github.com/facebookresearch/vjepa2) at test time: V-JEPA 2 features of the wrist cameras
+tell where each handle is relative to the hand, and the hands are steered there before SmolVLA grasps and lifts.
+No new expert demos, no retraining of the VLA.
 
-SmolVLA, 20k steps × batch 8, trained on the 50 clean demos of each task. Evaluation follows RoboTwin's
-protocol: seeds from 100000, only seeds the scripted expert can solve, 400-action limit, 25 of each
-50-action chunk executed. `--smooth` filters each chunk and crossfades chunk switches.
-Variants of `lift_pot`: **standard** (the demos' range: pot 0, ±5 cm, ±22.5°), **position** (the same pot at
-poses outside that range, up to ±10 cm, ±45°), **hard** (unseen pots 1–6, ±10 cm, ±45°).
+Task: bimanual `lift_pot` in [RoboTwin 2.0](https://github.com/RoboTwin-Platform/RoboTwin). Everything runs on one
+laptop (RTX 3060 6 GB), which is the setting where a small VLA is the only option.
 
-### 1. V-JEPA 2 foresight as an auxiliary loss: no effect
+## Main result
 
-The action expert also predicts V-JEPA 2 features of the scene ~0.5 s ahead (training only).
+SmolVLA, trained on 50 demos, lifts the pot 71% of the time at the demo positions but only **4%** when the
+pot is placed somewhere new. Adding a V-JEPA 2 hand-to-handle probe, trained on practice runs
+(no expert demos at the new positions, SmolVLA not retrained), raises that to **46%**:
 
-| | baseline | foresight |
-|---|---|---|
-| lift_pot standard, smoothed, 150 episodes | 107 (71.3%) | 108 (72.0%) |
-| beat_block_hammer standard, smoothed, 30 episodes | 18 (60.0%) | 22 (73.3%) |
-| lift_pot hard, smoothed, 30 episodes | 1 (3.3%) | 1 (3.3%) |
-
-An early lead on lift_pot (77% vs 65%, raw, on 30 and 57 episodes) vanished at 150 smoothed episodes. With the VLM frozen and the head
-used only in training, the extra loss does not change what the policy does.
-
-### 2. World model as a planner over SmolVLA's plans: no gain, then worse
-
-- **Diversity check:** three reruns with different sampling noise solve 107 / 109 / 112 of the same 150
-  scenes; picking the best of the three per scene would give 82%, so a perfect picker could gain ~9 pts.
-- **World model** (`world_model.py`): 4×4 V-JEPA 2 grid per camera + robot state + the next 8 actions →
-  the grid 8 steps later (transformer, residual). Trained on the demos plus 200 recorded SmolVLA attempts
-  with deliberate mistakes (arm drift, gripper timing). With all 3 cameras it tells real actions from
-  0.03 rad arm offsets 82% of the time. A success scorer on the imagined scene reaches AUC 0.87.
-- **Planner** (`planner.py`): at every decision, imagine 24 steps of each candidate and run the best one.
-
-| lift_pot standard, smoothed, same 150 scenes | success |
+| Unseen pot positions, same 50 scenes | Success |
 |---|---|
-| SmolVLA alone (3 reruns) | 107 / 109 / 112 |
-| planner, picks among 8 SmolVLA samples | 112 (74.7%) |
-| planner, 20 candidates (8 samples + gripper ±4 steps + arm drifts) | **86 (57.3%)** |
+| SmolVLA alone | 2 (4%) |
+| Control: same grasp, no V-JEPA 2 | 0 (0%) |
+| SmolVLA + world-model reach planner (first version) | 6 (12%) |
+| **SmolVLA + V-JEPA 2 probe servo** | **23 (46%)** |
+| Upper bound: servo with the simulator's true handle positions (diagnostic) | 27 (54%) |
 
-With 20 candidates the planner chose the deliberately drifted arm plans 61% of the time (they are 20% of
-the candidates) and lost 33–40 scenes the baseline solved: it exploits the world model's errors.
+![Same unseen pot position: SmolVLA alone fails, SmolVLA + V-JEPA 2 lifts the pot](results/media/side_by_side_seed100085.gif)
 
-### 3. Generalising to new pot positions (in progress)
+*Scene 100085, a pot position outside the demos. Left: SmolVLA with the same grab misses the handles and
+times out. Right: the V-JEPA 2 probe steers both hands onto the handles and the pot is lifted.*
 
-SmolVLA reproduces its demos: at **position** poses it solves **2 / 50 (4%)**. The goal here is to let a
-world model reach those poses with no expert demos there.
+- The probe gets close to the upper bound: with perfect hand-to-handle information only 4 more scenes succeed.
+- When both hands get within 3 cm, the pot is lifted 18 of 21 times. Of the 27 failures, 23 are reach
+  failures: moving straight at the handle, an open gripper often bumps the pot and pushes it away (sometimes
+  off the table), even with perfect handle positions. 4 are a hand slipping off during the lift.
 
-- **Stage 0, goal signal** (`stage0_record.py`, `stage0_analyze.py`): wrist cameras move with the hands,
-  so "hands at the handles" should look the same at any pot pose. On 15 scenes at new positions, the
-  distance of the wrist views to the demos' last frames before grasping tracks the true hand–handle
-  distance: Spearman 0.80; AUC 0.99 for "both hands within 2 cm" vs "a hand more than 5 cm off" (also
-  on expert frames alone); in every expert run the best-scoring frame is within 3 cm (median 0.8 cm).
-  Weaker between 2 and 6 cm.
-- **Stage 1, play data** (`collect_rollouts.py --play --variant wide`): 200 recordings with the pot
-  anywhere in ±10 cm / ±45° and large random arm drifts on SmolVLA's plans. No expert. 11 succeed by
-  chance; the hands rarely get within 3 cm of the handles.
-- **Stage 2, world model on play data** (`train_world_model3.py`): the same world model, trained on the
-  demos plus the play data. 8-step prediction error (lower is better): copy the current scene 1.12,
-  ignore the actions 0.78, real actions 0.69, wrong actions 0.91. The goal score of the imagined future
-  tracks the true future hand–handle change for hands 2–6 cm away (Spearman 0.73 vs 0.62 without
-  actions); the action-specific part is weak but real.
-- **Stage 3, reach planner** (`planner.ReachPlanner`, `stage3_eval.py`): SmolVLA drives; when it is about
-  to close a gripper, a CEM search over small arm offsets (64 samples × 3 rounds, ±0.08 rad, 8 steps)
-  picks the one whose imagined wrist views score best, runs it and re-plans from new images, up to N
-  times. Then (a) both grippers close with the arm held and SmolVLA lifts, or (b) SmolVLA grasps itself.
+## How it works
 
-| lift_pot **position** (unseen poses), smoothed, same 50 scenes | success | worse hand to handle at grasp (median) |
-|---|---|---|
-| SmolVLA alone | 2 (4%) | — |
-| control: (a) fixed grasp, no world model | 0 (0%) | 11.5 cm |
-| **world model, 8 corrections + (a) fixed grasp** | **6 (12%)** | **7.4 cm** |
-| world model, 24 corrections + (a) fixed grasp | 5 (10%) | 9.4 cm |
-| world model, 8 corrections + (b) SmolVLA grasps | 4 (8%) | 7.4 cm |
+1. **Practice data.** SmolVLA attempts with the pot placed anywhere and random arm drifts near the handles
+   (seeds 200000+, separate from the 100000+ test scenes). No expert.
+2. **V-JEPA 2 features** of each wrist camera (8×8 grid, PCA to 192 dims).
+3. **Probe.** A small network on those features predicts where the handle is relative to the hand
+   (distance and direction, in the hand's frame); labels come from the simulator during practice runs.
+   Held-out error 1.35 cm, direction cosine 0.95.
+4. **Servo.** When SmolVLA is about to grasp, each hand moves up to 15 small steps (≤ 1.5 cm) toward where the
+   probe says its handle is, turned into joint moves with the robot's own kinematic model; it stops at 2 cm.
+   Afterwards each arm returns to the pose the probe rated closest. Then the grippers close and SmolVLA lifts.
 
-- Every scene where the planner brought both hands within 3 cm of the handles succeeded with (a), 6 of 6.
-  Reaching is the bottleneck, not the grasp or the lift.
-- More corrections do not help: after a few steps the hands drift away again (the planner follows the
-  world model's errors), so the model is not precise in the last few centimetres.
-- With (b), SmolVLA moved the hands off again before closing in 3 of the 6 scenes the planner had
-  brought within 3 cm.
-- 50 scenes is small: 6/50 vs the 0/50 control is clear, 6/50 vs 2/50 needs a 150-scene rerun.
-- *Next:* play data with the hands near the handles, so the world model learns the last few centimetres.
+The first version used a V-JEPA 2 world model (features + actions → future features) with a CEM search over
+imagined arm corrections. It reached 6/50: the search often moved hands *away* from the handles because it
+exploits the world model's errors. Replacing it with the probe's direct estimate gave the jump to 23/50.
 
-Result files: `results/eval/<run>/<task>_<variant>.json` (per episode), `results/world_model/`.
+## Next steps
 
-## Pipeline
+- Approach each handle from above (a point over it, then down) so the gripper does not push the pot.
+- Only lift once both hands are at their handles; lifting with one hand tilts the pot.
+- Turn the gripper to match the handle (pots are rotated up to ±45°) to reduce slipping.
 
-```bash
-bash get_demos.sh                                     # 50 clean demos per task
-python step2_replay_demo.py                           # check replay in the sim
-python step3_convert_to_lerobot.py                    # LeRobot dataset
-python step5_vjepa_embeddings.py --camera cam_high    # V-JEPA 2 grids (also both wrist cameras)
-python train_smolvla.py                               # baseline (--foresight for part 1)
-python step4_eval.py --model-dir outputs/smolvla_baseline/final --task lift_pot --variant standard --smooth
+## What did not work
+
+| Idea | Result |
+|---|---|
+| V-JEPA 2 foresight as an auxiliary training loss | 107 vs 108 of 150, no effect |
+| World model picks the best of 8 SmolVLA plans | 112 of 150 vs 107–112 baseline, no gain |
+| Same, with 20 varied candidates | 86 of 150, **worse**: the planner exploits the world model's errors |
+| CEM reach planner, 24 corrections instead of 8 | 5 of 50: hands drift away again |
+| SmolVLA grasps itself after the corrections | 4 of 50: it pulls the hands back off |
+| CEM corrections followed by the probe servo | 7 of 50: the CEM step undoes the servo's gains |
+| Probe servo + reopen and retry after a missed grab | 23 of 50, no change |
+| Probe servo + scripted straight lift instead of SmolVLA's | 19 of 50, worse |
+
+<details>
+<summary>Evaluation details</summary>
+
+RoboTwin's protocol: seeds from 100000, only seeds the scripted expert can solve, 400-action limit,
+25 of each 50-action chunk executed, smoothed chunks. Pot placements: **standard** = the demos' range
+(±5 cm, ±22.5°); **position** = outside it (up to ±10 cm, ±45°). 50 scenes is small, but 23 vs 2 and 23 vs 6 are far outside noise. Per-episode results are in `results/eval/`.
+
+</details>
+
+## Repository
+
+```
+src/        Python code (sim, SmolVLA, world models, planners, evaluation)
+scripts/    run_*.sh: the exact commands behind each experiment
+setup/      demo download, model download, requirements
+results/    per-episode eval results, world-model test results, RoboTwin patch
 ```
 
-Parts 2 and 3: `run_diversity.sh`, `run_stage2.sh`, `run_stage3.sh`, `run_position_test.sh`,
-`run_stage0_analyze.sh`, `run_stage2_gen.sh`, `run_stage3_gen.sh`, `run_stage3_r24.sh`,
-`run_stage3_policygrab.sh` (each lists its commands).
-
-| file | role |
+| Code in `src/` | Role |
 |---|---|
-| `step1_move_robot.py` … `step5_vjepa_embeddings.py` | sim setup, demo replay, LeRobot conversion, eval, V-JEPA 2 encoding |
-| `train_smolvla.py`, `foresight.py` | SmolVLA training, optional V-JEPA 2 foresight head |
-| `policy_server.py`, `policy_link.py` | SmolVLA runs in its own venv; the sim talks to it over a socket |
-| `mplib_expert.py` | RoboTwin's scripted expert on mplib (CuRobo not installed) |
-| `hard_variants.py` | standard / position / hard / wide pot placements |
-| `action_smoothing.py` | chunk filtering and crossfade (`--smooth`) |
-| `world_model.py`, `train_world_model*.py`, `diag_world_model.py` | world models and their tests |
-| `collect_rollouts.py`, `encode_rollouts.py` | recorded attempts / play data and their V-JEPA 2 grids |
-| `planner.py` | world-model planners: `--planner` (picks among SmolVLA plans), `--reach-planner` (reach to the goal views) |
-| `stage0_record.py`, `stage0_analyze.py` | goal-signal test at new pot positions |
-| `stage3_eval.py` | SmolVLA + reach planner at new pot positions |
-| `thermal_guard.py`, `auto_resume.py` | pause when the laptop runs hot; restart after crashes |
+| `step1_*` … `step5_*` | sim check, demo replay, LeRobot conversion, evaluation, V-JEPA 2 encoding |
+| `train_smolvla.py`, `foresight.py` | SmolVLA training (+ optional foresight head) |
+| `policy_server.py`, `policy_link.py` | SmolVLA / world model served over a socket to the sim |
+| `world_model.py`, `train_world_model*.py` | world models and their tests |
+| `collect_rollouts.py`, `encode_rollouts.py` | play data and its V-JEPA 2 features |
+| `planner.py` | plan picker, reach planner, probe |
+| `stage0_*.py`, `stage3_eval.py` | goal-signal test, reach-planner / probe-servo evaluation |
+| `thermal_guard.py`, `auto_resume.py` | pause when the laptop runs hot, restart after crashes |
 
 ## Setup
 
-Two venvs: `.venv` (Python 3.10, RoboTwin + sapien, `robotwin_requirements.txt`) runs the sim;
-`.venv-train` (Python 3.12, LeRobot at commit `fdbfc01`) trains and serves SmolVLA and V-JEPA 2.
-RoboTwin at `RoboTwin/` (commit `ea8b211`) with `results/patches/robotwin_curobo_placeholder.patch`
-applied. V-JEPA 2 ViT-g/16 256px weights come from `download_models.py`.
+- `.venv` (Python 3.10): RoboTwin + sapien, `setup/robotwin_requirements.txt`. Runs the sim.
+- `.venv-train` (Python 3.12): LeRobot at commit `fdbfc01`. Trains and serves SmolVLA and V-JEPA 2.
+- RoboTwin at `RoboTwin/` (commit `ea8b211`) with `results/patches/robotwin_curobo_placeholder.patch`.
+- Demos: `bash setup/get_demos.sh`; V-JEPA 2 ViT-g weights: `python setup/download_models.py`.
+
+```bash
+.venv-train/bin/python src/train_smolvla.py
+.venv/bin/python src/step4_eval.py --model-dir outputs/smolvla_baseline/final --task lift_pot --variant position --smooth
+bash scripts/run_servo_only.sh      # probe servo at new positions (23/50)
+bash scripts/run_video.sh 100085    # side-by-side video
+```
