@@ -103,7 +103,7 @@ def hand_offset(env):
 def run_episode(env, args_env, sock, seed, idx, instruction, step_lim, a):
     env.setup_demo(now_ep_num=idx, seed=seed, is_test=True, **args_env)
     kin = Kin(env.robot) if a.servo_steps or a.lift else None  # noqa
-    camera = ShowcaseCamera(env, width=1280, height=720, fps=15) if a.videos else None
+    camera = ShowcaseCamera(env, width=a.video_height * 16 // 9, height=a.video_height, fps=15) if a.videos else None
     if camera:
         camera.capture()
     env.step_lim = step_lim
@@ -325,6 +325,7 @@ def main():
                    help="after refining: fixed close with the arm held, or SmolVLA grasps itself")
     p.add_argument("--tag", default=None)
     p.add_argument("--videos", action="store_true", help="record each episode (front view, 1280x720); slows the eval")
+    p.add_argument("--video-height", type=int, default=720, help="video resolution (16:9), e.g. 1080 or 2160")
     p.add_argument("--seeds", type=int, nargs="*", default=None, help="run only these seeds")
     p.add_argument("--save-states", action="store_true", help="save robot and pot states every action (replay_video.py)")
     a = p.parse_args()
