@@ -44,7 +44,7 @@ NAMES = ("demo", "attempt", "play", "near")
 
 
 class Data:
-    def __init__(self, horizon=8, seed=0, holdout=(5, 40, 30, 30)):
+    def __init__(self, horizon=8, seed=0, holdout=(5, 40, 30, 30), self_labels=False):
         H = horizon
         tasks = {r["episode_index"]: r["robotwin_task"] for r in json.loads((DATASET / "meta" / "instructions.json").read_text())}
         lift = sorted(e for e in tasks if tasks[e] == "lift_pot")
@@ -66,9 +66,9 @@ class Data:
         self.h_std = (s2 / n - (s / n) ** 2).clamp_min(0).sqrt().float().clamp_min(1e-4)
 
         cols = {k: [] for k in ("src", "hidx", "widx", "seq", "frame", "state", "next", "actions", "dist", "offset",
-                                "phase", "test")}
+                                "phase", "test", "sdist", "soffset")}
 
-        def add(k, s, hrows, wrows, frames, st, act, d, off, ph, held):
+        def add(k, s, hrows, wrows, frames, st, act, d, off, ph, held, sd=None, so=None):
             base = len(cols["src"])
             pos = {int(f): i for i, f in enumerate(frames)}
             for i, f in enumerate(frames):
@@ -86,6 +86,8 @@ class Data:
                 cols["offset"].append(off[f] if off is not None else torch.full((2, 3), float("nan")))
                 cols["phase"].append(int(ph[f]) if ph is not None else -1)
                 cols["test"].append(held)
+                cols["sdist"].append(sd[f] if sd is not None else torch.full((2,), float("nan")))
+                cols["soffset"].append(so[f] if so is not None else torch.full((2, 3), float("nan")))
 
         rng = random.Random(seed)
         demo_held = set(rng.sample(lift, holdout[0]))
@@ -112,8 +114,11 @@ class Data:
                 rows = torch.nonzero(hf["seed"] == s).squeeze(1)
                 meta = np.load(roots[k] / f"seed{s}" / "meta.npz")
                 get = lambda key: torch.from_numpy(meta[key]) if key in meta else None  # noqa: E731
+                sl = np.load(KAIROS / "outputs" / "self_labels" / NAMES[k].replace("attempt", "rollouts") / f"seed{s}.npz") \
+                    if self_labels else None  # self_label.py: from the robot's own grasps, no simulator labels
                 add(k, s, rows, rows, hf["frame"][rows], torch.from_numpy(meta["state"]), torch.from_numpy(meta["action"]),
-                    get("dist"), get("offset"), get("phase"), s in held)
+                    get("dist"), get("offset"), get("phase"), s in held,
+                    *((torch.from_numpy(sl["dist"]), torch.from_numpy(sl["offset"])) if sl is not None else ()))
 
         for key in ("src", "hidx", "widx", "seq", "frame", "next", "phase", "test"):
             setattr(self, key, torch.tensor(cols[key]))
@@ -121,6 +126,8 @@ class Data:
         self.actions = torch.stack(cols["actions"]).float()
         self.dist = torch.stack(cols["dist"]).float()
         self.offset = torch.stack(cols["offset"]).float()
+        self.sdist = torch.stack(cols["sdist"]).float()
+        self.soffset = torch.stack(cols["soffset"]).float()
         self.kind = self.src
         ok = self.next >= 0
         self.delta_std = (self.actions[ok] - self.state[ok][:, None]).flatten(0, 1).std(0).clamp_min(1e-4)
@@ -202,15 +209,19 @@ def pred_error(model, data, rows, device, actions=None):
     return torch.cat(eh), torch.cat(ew)
 
 
-def probe_samples(data, split):
-    """(row, wrist) pairs with a distance label (play, near) under 30 cm (beyond: the pot was knocked over)."""
-    rows = data.rows(split, kinds=[2, 3], with_next=False)
-    pairs = [(r, k) for k in (0, 1) for r in rows[data.dist[rows, k] < 0.3].tolist()]
+def probe_samples(data, split, own=False):
+    """(row, wrist) pairs with a distance label (play, near) under 30 cm (beyond: the pot was knocked over).
+    own: the self-labels instead (self_label.py; attempts, play, near)."""
+    rows = data.rows(split, kinds=[1, 2, 3] if own else [2, 3], with_next=False)
+    dist = data.sdist if own else data.dist
+    pairs = [(r, k) for k in (0, 1) for r in rows[dist[rows, k] < 0.3].tolist()]
     return torch.tensor(pairs)
 
 
-def probe_targets(data, pairs):
+def probe_targets(data, pairs, own=False):
     r, k = pairs[:, 0], pairs[:, 1]
+    if own:
+        return 100 * data.sdist[r, k], 100 * data.soffset[r, k]
     return 100 * data.dist[r, k], 100 * data.offset[r, k]  # cm
 
 
@@ -223,7 +234,10 @@ def train_probe(data, args, device):
     torch.manual_seed(args.seed)
     probe = DistProbe(len(data.w_std)).to(device)
     opt = torch.optim.AdamW(probe.parameters(), lr=args.lr, weight_decay=0.05)
-    pairs, test = probe_samples(data, "train"), probe_samples(data, "test")
+    own = args.self_labels  # train and pick the best epoch on self-labels only; no simulator labels
+    pairs, test = probe_samples(data, "train", own), probe_samples(data, "test", own)
+    print(f"  probe: {len(pairs)} training pairs, {len(test)} held-out ({'self-labels' if own else 'simulator labels'})",
+          flush=True)
     epochs, bs = args.probe_epochs, 256
     sched = cosine_lr(opt, epochs * math.ceil(len(pairs) / bs))
     best, best_state = float("inf"), None
@@ -231,7 +245,7 @@ def train_probe(data, args, device):
         probe.train()
         for chunk in pairs[torch.randperm(len(pairs))].split(bs):
             _, w = data.feats(chunk[:, 0])
-            d, off = probe_targets(data, chunk)
+            d, off = probe_targets(data, chunk, own)
             out = probe(wrist_of(w, chunk[:, 1]).to(device), chunk[:, 1].to(device))
             has = ~torch.isnan(off[:, 0])
             loss = F.huber_loss(out[:, 0], d.to(device))
@@ -243,7 +257,7 @@ def train_probe(data, args, device):
             opt.step()
             sched.step()
         pred = run_probe(probe, data, test, device)
-        err = (pred[:, 0] - probe_targets(data, test)[0]).abs().mean().item()
+        err = (pred[:, 0] - probe_targets(data, test, own)[0]).abs().mean().item()
         if err < best:
             best, best_state = err, {k: v.detach().clone() for k, v in probe.state_dict().items()}
         print(f"  probe  epoch {epoch + 1:3d}/{epochs}  train {loss.item():.3f}  held-out distance error {err:.2f} cm",
@@ -282,10 +296,12 @@ def main():
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", type=Path, default=KAIROS / "outputs" / "world_model4")
+    p.add_argument("--self-labels", action="store_true", help="train the probe on self_label.py's labels (no sim labels)")
+    p.add_argument("--probe-only", action="store_true", help="stop after the probe and its test (reuse wm4.pt)")
     args = p.parse_args()
     device = "cuda"
     args.out.mkdir(parents=True, exist_ok=True)
-    data = Data()
+    data = Data(self_labels=args.self_labels)
     for split in ("train", "test"):
         print(f"{split}: " + ", ".join(f"{len(data.rows(split, [k]))} {n}" for k, n in enumerate(NAMES)) + " samples",
               flush=True)
@@ -319,6 +335,9 @@ def main():
         "goal4": {"spearman": sp(g4, d_true), "spearman_1_8cm": sp(g4[near], d_true[near]),
                   "auc_2_vs_5cm": auc(g4[d_true < 2], g4[d_true > 5])}}
     print(f"P. {json.dumps(res['P'], indent=1)}", flush=True)
+    if args.probe_only:  # the probe is tested on simulator labels above: for reporting only, not for training
+        (args.out / "results_probe.json").write_text(json.dumps(res, indent=1))
+        return
 
     models = {}
     for name, use_actions in (("wm4", True), ("blind4", False)):

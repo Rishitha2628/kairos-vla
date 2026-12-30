@@ -15,6 +15,7 @@ Requests (policy_link messages):
       and the reply also has "scores" (n,) and "chosen"; --candidates varied also scores shifted-grasp and
       arm-drift versions of the plans (planner.varied_candidates) and adds "chosen_kind"
   {"cmd": "refine", "images": ..., "state": ...}          (+ "per_arm", "min_gain") -> {"actions": float32[8, 14], "score", "stay", "real"}
+  {"cmd": "check", "images", "state", "deltas": (K, 12)} -> {"pred": (K, 2) imagined hand-handle cm} (world_model4)
   {"cmd": "probe", "images": ...}                         -> {"probe": [[dist, dx, dy, dz] cm per wrist]} (world_model4 only)
   {"cmd": "goal", "images": ...}                          -> {"real": [left, right]} goal score of the real wrist views
       with --reach-planner DIR: a small arm correction toward "just before grasping" (planner.ReachPlanner)
@@ -163,6 +164,8 @@ def main():
                 actions, best, stay, real = reach.refine(msg["images"], msg["state"], per_arm=msg.get("per_arm", False),
                                                          min_gain=msg.get("min_gain", 0.002))
                 policy_link.send(conn, {"actions": actions, "score": best, "stay": stay, "real": real})
+            elif msg["cmd"] == "check":
+                policy_link.send(conn, {"pred": reach.check(msg["images"], msg["state"], msg["deltas"])})
             elif msg["cmd"] == "probe":
                 policy_link.send(conn, {"probe": reach.probe_real(msg["images"])})
             elif msg["cmd"] == "goal":

@@ -1,0 +1,13 @@
+/home/rishi/kairos/src/world_model.py:154: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.blocks = nn.TransformerEncoder(layer, layers)
+/home/rishi/kairos/src/world_model.py:185: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.blocks = nn.TransformerEncoder(layer, layers)
+/home/rishi/kairos/.venv-train/lib/python3.12/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+Reducing the number of VLM layers to 16 ...
+Loading weights from local directory
+encoder from vjepa2_ac_oss.pth.tar: 1012M params, 0 missing keys []
+reach planner: world model from /home/rishi/kairos/outputs/world_model4
+READY 34967
+/home/rishi/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/contextlib.py:105: FutureWarning: `torch.backends.cuda.sdp_kernel()` is deprecated. In the future, this context manager will be removed. Please see `torch.nn.attention.sdpa_kernel()` for the new context manager, with updated signature.
+  self.gen = func(*args, **kwds)

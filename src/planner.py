@@ -196,6 +196,18 @@ class ReachPlanner(WorldModelPlanner):
         torch.cuda.empty_cache()
         return acts.cpu().numpy().astype(np.float32), float(best_score), float(stay), real
 
+    @torch.no_grad()
+    def check(self, images, state, deltas):
+        """World-model check of a few candidate arm moves. deltas (K, 12) joint changes (left 6, right 6) ->
+        (K, 2) imagined distance (cm) of each hand to its handle after the move, from the probe on the imagined wrists."""
+        scene = self.summarize(images)
+        st = torch.as_tensor(state, dtype=torch.float32, device=self.device)
+        d = torch.as_tensor(np.asarray(deltas), dtype=torch.float32, device=self.device)
+        acts = self.plans(st, d)
+        g = self.predict(self.expand(scene, len(d)), ((st - self.state_mean) / self.state_std)[None].expand(len(d), -1),
+                         (acts - st[None, None]) / self.delta_std / 10)
+        return self.goal_score(g, per_wrist=True).float().cpu().tolist()
+
     def _refine_per_arm(self, st, score, generator, min_gain):
         halves = [slice(0, 6), slice(6, 12)]  # delta indices of the left / right arm (wrists in the same order)
         mu = torch.zeros(len(ARM), device=self.device)

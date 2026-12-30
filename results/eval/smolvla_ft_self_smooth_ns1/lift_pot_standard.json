@@ -1,0 +1,517 @@
+{
+ "model_dir": "/home/rishi/kairos/outputs/smolvla_ft_self/final",
+ "task": "lift_pot",
+ "variant": "standard",
+ "n_action_steps": 25,
+ "step_limit": 400,
+ "smooth": true,
+ "noise_seed": 1,
+ "n_samples": 1,
+ "planner": null,
+ "candidates": "samples",
+ "success_rate": 0.62,
+ "successes": 31,
+ "episodes_run": 50,
+ "episodes": [
+  {
+   "seed": 100000,
+   "success": true,
+   "actions": 135,
+   "instruction": "Grasp the kitchenpot for boiling and cooking and elevate together.",
+   "seconds": 38.4,
+   "jitter": 0.00152,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100001,
+   "success": true,
+   "actions": 121,
+   "instruction": "Grab the gray cylindrical metal kitchenpot and lift it upwards",
+   "seconds": 23.6,
+   "jitter": 0.00149,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100002,
+   "success": true,
+   "actions": 128,
+   "instruction": "Lift the kitchenpot for boiling and cooking upward with both arms",
+   "seconds": 34.6,
+   "jitter": 0.00148,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100003,
+   "success": false,
+   "actions": 400,
+   "instruction": "Hold and raise the kitchenpot with smooth exterior together",
+   "seconds": 82.9,
+   "jitter": 0.00126,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100006,
+   "success": true,
+   "actions": 106,
+   "instruction": "Raise the dark gray stove kitchenpot using both arms",
+   "seconds": 29.2,
+   "jitter": 0.0015,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100007,
+   "success": true,
+   "actions": 121,
+   "instruction": "Lift the dark gray stove kitchenpot up together",
+   "seconds": 45.0,
+   "jitter": 0.00154,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100008,
+   "success": false,
+   "actions": 400,
+   "instruction": "Lift the cylindrical kitchenpot upward and hold it",
+   "seconds": 92.7,
+   "jitter": 0.00146,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100009,
+   "success": true,
+   "actions": 101,
+   "instruction": "Grab the smooth gray kitchenpot and lift together",
+   "seconds": 29.1,
+   "jitter": 0.00159,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100012,
+   "success": false,
+   "actions": 400,
+   "instruction": "Lift the cylindrical kitchenpot steadily with support",
+   "seconds": 93.8,
+   "jitter": 0.00135,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100013,
+   "success": true,
+   "actions": 117,
+   "instruction": "Lift the cooking kitchenpot with side grips carefully using both arms.",
+   "seconds": 35.0,
+   "jitter": 0.00159,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100015,
+   "success": true,
+   "actions": 114,
+   "instruction": "Lift the cooking kitchenpot with side grips steadily with support",
+   "seconds": 43.8,
+   "jitter": 0.00143,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100016,
+   "success": true,
+   "actions": 125,
+   "instruction": "Raise the kitchenpot with smooth exterior together using arms",
+   "seconds": 33.0,
+   "jitter": 0.0015,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100017,
+   "success": true,
+   "actions": 125,
+   "instruction": "Pick up the medium-sized kitchenpot with both arms",
+   "seconds": 29.9,
+   "jitter": 0.00149,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100019,
+   "success": true,
+   "actions": 105,
+   "instruction": "Raise the kitchenpot for boiling and cooking steadily using arms",
+   "seconds": 30.2,
+   "jitter": 0.0016,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100020,
+   "success": true,
+   "actions": 134,
+   "instruction": "Raise the dark gray stove kitchenpot with strong support",
+   "seconds": 39.0,
+   "jitter": 0.00139,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100021,
+   "success": true,
+   "actions": 144,
+   "instruction": "Pick up the round kitchenpot with handles with careful lifting",
+   "seconds": 45.2,
+   "jitter": 0.00134,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100022,
+   "success": true,
+   "actions": 111,
+   "instruction": "With arms, raise the metal kitchenpot upward slowly.",
+   "seconds": 29.6,
+   "jitter": 0.00155,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100023,
+   "success": true,
+   "actions": 102,
+   "instruction": "Raise the medium-sized kitchenpot evenly with arms",
+   "seconds": 30.0,
+   "jitter": 0.00149,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100024,
+   "success": false,
+   "actions": 400,
+   "instruction": "Lift the metal kitchenpot up using your arms",
+   "seconds": 96.0,
+   "jitter": 0.00152,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100025,
+   "success": true,
+   "actions": 157,
+   "instruction": "Hold and raise the smooth gray kitchenpot together",
+   "seconds": 38.3,
+   "jitter": 0.00137,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100026,
+   "success": false,
+   "actions": 400,
+   "instruction": "Lift the medium-sized kitchenpot using both arms now.",
+   "seconds": 98.0,
+   "jitter": 0.00126,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100027,
+   "success": true,
+   "actions": 119,
+   "instruction": "Pick up the medium kitchenpot made of metal with both arms",
+   "seconds": 28.8,
+   "jitter": 0.00134,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100028,
+   "success": true,
+   "actions": 110,
+   "instruction": "Pick up the dark gray stove kitchenpot with both arms",
+   "seconds": 31.5,
+   "jitter": 0.00137,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100029,
+   "success": false,
+   "actions": 400,
+   "instruction": "Raise the medium-sized kitchenpot upward with both hands",
+   "seconds": 94.7,
+   "jitter": 0.00122,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100030,
+   "success": false,
+   "actions": 400,
+   "instruction": "Lift the smooth gray kitchenpot upward and hold it",
+   "seconds": 93.0,
+   "jitter": 0.00144,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100031,
+   "success": true,
+   "actions": 114,
+   "instruction": "Raise the smooth gray kitchenpot together using arms",
+   "seconds": 44.8,
+   "jitter": 0.00154,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100032,
+   "success": true,
+   "actions": 101,
+   "instruction": "Use both arms to raise the smooth gray kitchenpot.",
+   "seconds": 31.1,
+   "jitter": 0.00157,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100034,
+   "success": true,
+   "actions": 105,
+   "instruction": "Lift the dark gray stove kitchenpot up using your arms",
+   "seconds": 26.1,
+   "jitter": 0.00167,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100035,
+   "success": true,
+   "actions": 111,
+   "instruction": "Hold the metal kitchenpot with both arms",
+   "seconds": 25.2,
+   "jitter": 0.00154,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100036,
+   "success": false,
+   "actions": 400,
+   "instruction": "Grip the metal kitchenpot firmly and lift",
+   "seconds": 83.4,
+   "jitter": 0.00119,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100037,
+   "success": false,
+   "actions": 400,
+   "instruction": "Use both arms to raise the medium-sized kitchenpot.",
+   "seconds": 103.5,
+   "jitter": 0.00124,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100038,
+   "success": true,
+   "actions": 117,
+   "instruction": "Lift the gray kitchenpot steadily using arms",
+   "seconds": 32.6,
+   "jitter": 0.00146,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100039,
+   "success": true,
+   "actions": 132,
+   "instruction": "Raise the cooking kitchenpot with side grips evenly with arms",
+   "seconds": 37.6,
+   "jitter": 0.00143,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100040,
+   "success": true,
+   "actions": 120,
+   "instruction": "Grab the kitchenpot for boiling and cooking and lift it upwards",
+   "seconds": 30.1,
+   "jitter": 0.00165,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100041,
+   "success": false,
+   "actions": 400,
+   "instruction": "Bring the medium-sized kitchenpot up together",
+   "seconds": 98.5,
+   "jitter": 0.00144,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100043,
+   "success": false,
+   "actions": 400,
+   "instruction": "Grab the kitchenpot for boiling and cooking using both arms",
+   "seconds": 105.4,
+   "jitter": 0.00146,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100044,
+   "success": false,
+   "actions": 400,
+   "instruction": "Hold the round kitchenpot with handles with both arms",
+   "seconds": 98.9,
+   "jitter": 0.00145,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100045,
+   "success": false,
+   "actions": 400,
+   "instruction": "Raise the smooth gray kitchenpot steadily using arms",
+   "seconds": 88.1,
+   "jitter": 0.00136,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100046,
+   "success": true,
+   "actions": 119,
+   "instruction": "Grab the smooth gray kitchenpot and lift it up",
+   "seconds": 30.9,
+   "jitter": 0.00149,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100047,
+   "success": false,
+   "actions": 400,
+   "instruction": "Securely lift the smooth gray kitchenpot together",
+   "seconds": 81.7,
+   "jitter": 0.00117,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100048,
+   "success": false,
+   "actions": 400,
+   "instruction": "Lift the gray cylindrical metal kitchenpot up together",
+   "seconds": 103.0,
+   "jitter": 0.00122,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100049,
+   "success": false,
+   "actions": 400,
+   "instruction": "Raise the kitchenpot with smooth exterior together with arms",
+   "seconds": 95.1,
+   "jitter": 0.00139,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100050,
+   "success": true,
+   "actions": 103,
+   "instruction": "Lift the dark gray stove kitchenpot upwards with care",
+   "seconds": 32.4,
+   "jitter": 0.00162,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100053,
+   "success": false,
+   "actions": 400,
+   "instruction": "Lift the dark gray stove kitchenpot upward with both arms",
+   "seconds": 98.6,
+   "jitter": 0.00156,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100054,
+   "success": true,
+   "actions": 110,
+   "instruction": "With arms, raise the gray cylindrical metal kitchenpot upward slowly.",
+   "seconds": 32.6,
+   "jitter": 0.00152,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100055,
+   "success": false,
+   "actions": 400,
+   "instruction": "Secure the round kitchenpot with handles and lift upward.",
+   "seconds": 105.4,
+   "jitter": 0.00124,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100056,
+   "success": true,
+   "actions": 138,
+   "instruction": "Hold and raise the cylindrical kitchenpot together",
+   "seconds": 37.1,
+   "jitter": 0.00149,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100057,
+   "success": true,
+   "actions": 182,
+   "instruction": "Hold and raise the gray kitchenpot together",
+   "seconds": 47.0,
+   "jitter": 0.00118,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100058,
+   "success": false,
+   "actions": 400,
+   "instruction": "Raise the dark gray stove kitchenpot together with arms",
+   "seconds": 96.4,
+   "jitter": 0.00137,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  },
+  {
+   "seed": 100059,
+   "success": true,
+   "actions": 115,
+   "instruction": "Grab the medium kitchenpot made of metal using both arms",
+   "seconds": 31.7,
+   "jitter": 0.00142,
+   "pot_model": "060_kitchenpot/base0",
+   "video": null
+  }
+ ]
+}
