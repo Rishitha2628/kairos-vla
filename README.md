@@ -1,5 +1,11 @@
 # kairos-vla
 
+![Same unseen pot position: SmolVLA alone fails, SmolVLA + V-JEPA 2 lifts the pot](results/media/side_by_side_seed100085.gif)
+
+*Scene 100085, a pot position outside the demos. Left: SmolVLA with the same grab misses the handles and
+times out. Right: the V-JEPA 2 probe steers both hands onto the handles and the pot is lifted (recorded with the
+first-version servo).*
+
 **Can frozen V-JEPA 2 features make a small VLA work where its demos never went, instead of switching to a bigger VLA?**
 
 > **Result: at pot positions outside its demos, SmolVLA's success on `lift_pot` rises from 4% to 76% (2/50 → 38/50)**
@@ -17,12 +23,6 @@ reached only 6/50; it is not part of the final method.)
 
 Task: bimanual `lift_pot` in [RoboTwin 2.0](https://github.com/RoboTwin-Platform/RoboTwin). Everything runs on one
 laptop (RTX 3060 6 GB), which is the setting where a small VLA is the only option.
-
-![Same unseen pot position: SmolVLA alone fails, SmolVLA + V-JEPA 2 lifts the pot](results/media/side_by_side_seed100085.gif)
-
-*Scene 100085, a pot position outside the demos. Left: SmolVLA with the same grab misses the handles and
-times out. Right: the V-JEPA 2 probe steers both hands onto the handles and the pot is lifted (recorded with the
-first-version servo).*
 
 ## Main result
 
