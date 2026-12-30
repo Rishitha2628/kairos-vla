@@ -18,6 +18,12 @@ reached only 6/50; it is not part of the final method.)
 Task: bimanual `lift_pot` in [RoboTwin 2.0](https://github.com/RoboTwin-Platform/RoboTwin). Everything runs on one
 laptop (RTX 3060 6 GB), which is the setting where a small VLA is the only option.
 
+![Same unseen pot position: SmolVLA alone fails, SmolVLA + V-JEPA 2 lifts the pot](results/media/side_by_side_seed100085.gif)
+
+*Scene 100085, a pot position outside the demos. Left: SmolVLA with the same grab misses the handles and
+times out. Right: the V-JEPA 2 probe steers both hands onto the handles and the pot is lifted (recorded with the
+first-version servo).*
+
 ## Main result
 
 SmolVLA, trained on 50 demos, lifts the pot 71% of the time at the demo positions but only **4%** when the
@@ -51,12 +57,6 @@ Intervals are Wilson 95% intervals; all rows use the same 50 test scenes and the
 at the standard pot placements the policies were trained on. All the method numbers here are at placements *outside*
 the demo range (up to ±10 cm, ±45° instead of ±5 cm, ±22.5°), where the same SmolVLA drops from 71% to 4%. So 46%
 and 76% should be compared with SmolVLA's 4% on these scenes, not with in-distribution results.
-
-![Same unseen pot position: SmolVLA alone fails, SmolVLA + V-JEPA 2 lifts the pot](results/media/side_by_side_seed100085.gif)
-
-*Scene 100085, a pot position outside the demos. Left: SmolVLA with the same grab misses the handles and
-times out. Right: the V-JEPA 2 probe steers both hands onto the handles and the pot is lifted (recorded with the
-first-version servo).*
 
 - The gains over SmolVLA alone (23 and 38 vs 2) are far outside noise. 38 vs 23 is a paired comparison on the same
   scenes: the line-up step won 18 scenes and lost 3.
