@@ -55,7 +55,7 @@ def label(img, title, sub, scale):
 
 
 def badge(img, ok, text, scale):
-    """Result pill, top right."""
+    """Result pill, top right (kept short so it clears the label box)."""
     d = ImageDraw.Draw(img, "RGBA")
     f = ImageFont.truetype(FONT.format("-Bold"), int(30 * scale))
     pad = int(18 * scale)
@@ -78,7 +78,9 @@ def main():
     p.add_argument("--contrast", type=float, default=1.12)
     p.add_argument("--tail", type=int, default=30, help="frames held after the V-JEPA 2 run succeeds")
     p.add_argument("--fps", type=int, default=15)
-    p.add_argument("--gif-width", type=int, default=1000)
+    p.add_argument("--gif-width", type=int, default=1274)
+    p.add_argument("--text-scale", type=float, default=1.8,
+                   help="label size multiplier, so the labels stay readable in the downscaled README gif")
     a = p.parse_args()
     x = np.arange(256) / 255.0
     lut = (255 * np.clip(0.5 + a.contrast * (x ** 1.08 - 0.5), 0, 1)).astype(np.uint8)  # darker mids, more contrast
@@ -94,11 +96,11 @@ def main():
         for clip, ep, title, sub in ((left, left_ep, "Without V-JEPA 2", "SmolVLA alone, unseen pot position"),
                                      (right, right_ep, "With V-JEPA 2", "SmolVLA + V-JEPA 2 guides the hands")):
             img = Image.fromarray(clip.next())
-            scale = img.height / 810
+            scale = img.height / 810 * a.text_scale
             label(img, title, sub, scale)
             # badge once this episode ends; the control also shows its (final) result when the V-JEPA 2 run is done
             if i >= len(clip) - 1 or (right_ep["success"] and i >= len(right) - 1):
-                badge(img, ep["success"], "Pot lifted" if ep["success"] else "Not lifted (times out)", scale)
+                badge(img, ep["success"], "Pot lifted" if ep["success"] else "Not lifted", scale)
             panels.append(np.asarray(img))
         h = panels[0].shape[0]
         row = np.concatenate([panels[0], np.full((h, GAP, 3), 255, np.uint8), panels[1]], 1)
@@ -108,8 +110,9 @@ def main():
                                         ffmpeg_params=["-crf", "16", "-preset", "slow"])
         writer.append_data(row)
     writer.close()
-    vf = (f"fps=10,scale={a.gif_width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];"
-          f"[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle")
+    # no dithering: keeps the grey sim surfaces smooth and the gif under GitHub's 10 MB
+    vf = (f"fps=8,scale={a.gif_width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];"
+          f"[b][p]paletteuse=dither=none:diff_mode=rectangle")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-vf", vf, "-loop", "0", str(gif)], check=True)
     print(f"{mp4} {row.shape[1]}x{row.shape[0]} ({mp4.stat().st_size / 2**20:.1f} MB), {gif} "
           f"({gif.stat().st_size / 2**20:.1f} MB); left {left_ep['success']}, right {right_ep['success']}")
